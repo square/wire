@@ -40,7 +40,7 @@ wire {
 
 // Comma separated dependency notations.
 dependencies {
-  for (notation in findProperty('extraDependencies').split(',')) {
+  for (notation in findProperty('extraDependencies').split(';')) {
     if (notation.isEmpty()) continue
     add('implementation', notation)
   }

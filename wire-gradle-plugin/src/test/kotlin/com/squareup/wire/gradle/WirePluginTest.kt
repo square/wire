@@ -1885,6 +1885,16 @@ class WirePluginTest {
   }
 
   @Test
+  fun doesNotWarnWhenProjectDeclaresWireVersionRange() {
+    val fakeRepo = fakeWireRepo("com.squareup.wire:wire-grpc-client:7.0.0")
+
+    // The range alone selects 7.0.0, and the constraint of the plugin raises it within the range.
+    val output = resolveClasspaths(fakeRepo, "com.squareup.wire:wire-grpc-client:[7.0,99.0)").output
+
+    assertThat(wireWarnings(output)).isEmpty()
+  }
+
+  @Test
   fun doesNotWarnWhenOlderWireVersionIsOnlyTransitive() {
     val fakeRepo = fakeWireRepo("com.squareup.wire:wire-grpc-client:7.2.2")
     fakePom(
@@ -2042,7 +2052,7 @@ class WirePluginTest {
     File("src/test/projects/align-wire-versions"),
     "resolveClasspaths",
     "-PfakeRepo=${fakeRepo.path}",
-    "-PextraDependencies=${extraDependencies.joinToString(",")}",
+    "-PextraDependencies=${extraDependencies.joinToString(";")}",
     *extraArguments,
   ).build()
 
@@ -2118,7 +2128,7 @@ class WirePluginTest {
       "printWireGraph",
       "--quiet",
       "-PfakeRepo=${fakeRepo.path}",
-      "-PextraDependencies=${extraDependencies.joinToString(",")}",
+      "-PextraDependencies=${extraDependencies.joinToString(";")}",
       *extraArguments,
     ).build()
 

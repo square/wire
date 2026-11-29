@@ -42,7 +42,7 @@ wire {
 // Comma separated dependency notations. The prefixes are `platform:`, `enforcedPlatform:`, and
 // `strictly:` which declares a strict version.
 dependencies {
-  for (notation in findProperty('extraDependencies').split(',')) {
+  for (notation in findProperty('extraDependencies').split(';')) {
     if (notation.isEmpty()) continue
     if (notation.startsWith('platform:')) {
       add('implementation', platform(notation.substring('platform:'.length())))

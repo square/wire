@@ -56,7 +56,8 @@ internal class WireVersionAlignmentWarnings(
           if (requested.group != GROUP || requested.module !in alignedModules) continue
           val declared = requested.version
           val resolved = edge.selected.moduleVersion?.version ?: continue
-          if (declared.isEmpty()) continue
+          // A dynamic version or a range can cover the plugin version, so it is not an older one.
+          if (!isFixedVersion(declared)) continue
           if (compareVersions(declared, wireVersion) >= 0) continue
           if (compareVersions(resolved, wireVersion) < 0) continue
           val raisedByConstraint = edge.selected.selectionReason.descriptions.any {
@@ -109,6 +110,14 @@ internal class WireVersionAlignmentWarnings(
 
     /** The reason of the constraints, see [WirePlugin]. Gradle shows it in the selection reasons. */
     const val CONSTRAINT_REASON = "Align Wire artifacts to the version of the Wire Gradle plugin"
+
+    /**
+     * True for a plain version such as `7.2.2`, false for an empty version, a dynamic version such
+     * as `8.+` or `latest.release`, and a range such as `[7.0, 9.0)`.
+     */
+    fun isFixedVersion(version: String): Boolean = version.isNotEmpty() &&
+      version.none { it in "+[]()," } &&
+      !version.startsWith("latest.")
 
     /**
      * Compares two versions like Gradle: numbers by value, `1.0` equals `1.0.0`, and qualifiers

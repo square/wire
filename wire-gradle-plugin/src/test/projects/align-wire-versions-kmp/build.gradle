@@ -46,7 +46,7 @@ wire {
 
 // Comma separated dependency notations. A `platform:` prefix declares a platform.
 kotlin.sourceSets.commonMain.dependencies {
-  for (notation in findProperty('extraDependencies').split(',')) {
+  for (notation in findProperty('extraDependencies').split(';')) {
     if (notation.isEmpty()) continue
     if (notation.startsWith('platform:')) {
       implementation(project.dependencies.platform(notation.substring('platform:'.length())))

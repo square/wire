@@ -17,8 +17,11 @@ package com.squareup.wire.gradle
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isLessThan
+import assertk.assertions.isTrue
 import com.squareup.wire.gradle.WireVersionAlignmentWarnings.Companion.compareVersions
+import com.squareup.wire.gradle.WireVersionAlignmentWarnings.Companion.isFixedVersion
 import org.junit.Test
 
 class WireVersionAlignmentWarningsTest {
@@ -34,5 +37,20 @@ class WireVersionAlignmentWarningsTest {
     assertThat(compareVersions("8.1.0-SNAPSHOT", "8.1.0-SNAPSHOT")).isEqualTo(0)
     assertThat(compareVersions("8.1.0", "8.0.0-alpha01")).isEqualTo(1)
     assertThat(compareVersions("99.0.0", "8.1.0-SNAPSHOT")).isEqualTo(1)
+  }
+
+  @Test
+  fun onlyPlainVersionsAreFixed() {
+    assertThat(isFixedVersion("7.2.2")).isTrue()
+    assertThat(isFixedVersion("8.0.0-alpha01")).isTrue()
+    assertThat(isFixedVersion("8.1.0-SNAPSHOT")).isTrue()
+    assertThat(isFixedVersion("")).isFalse()
+    assertThat(isFixedVersion("8.+")).isFalse()
+    assertThat(isFixedVersion("+")).isFalse()
+    assertThat(isFixedVersion("latest.release")).isFalse()
+    assertThat(isFixedVersion("latest.integration")).isFalse()
+    assertThat(isFixedVersion("[7.0, 9.0)")).isFalse()
+    assertThat(isFixedVersion("[7.0,)")).isFalse()
+    assertThat(isFixedVersion("(,9.0]")).isFalse()
   }
 }
