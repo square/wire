@@ -114,7 +114,7 @@ public class ParameterValue(
                   .toInt()
                 data_ = ArrayList(initialCapacity)
               }
-              ProtoAdapter.FLOAT.tryDecode(reader, data_!!)
+              ProtoAdapter.FLOAT.tryDecode(reader, data_)
             }
             else -> reader.readUnknownField(tag)
           }

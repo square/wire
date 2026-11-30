@@ -4009,7 +4009,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_int32 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.INT32.tryDecode(reader, pack_int32!!)
+              ProtoAdapter.INT32.tryDecode(reader, pack_int32)
             }
             302 -> {
               if (pack_uint32 == null) {
@@ -4019,7 +4019,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_uint32 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.UINT32.tryDecode(reader, pack_uint32!!)
+              ProtoAdapter.UINT32.tryDecode(reader, pack_uint32)
             }
             303 -> {
               if (pack_sint32 == null) {
@@ -4029,7 +4029,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_sint32 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.SINT32.tryDecode(reader, pack_sint32!!)
+              ProtoAdapter.SINT32.tryDecode(reader, pack_sint32)
             }
             304 -> {
               if (pack_fixed32 == null) {
@@ -4039,7 +4039,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_fixed32 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.FIXED32.tryDecode(reader, pack_fixed32!!)
+              ProtoAdapter.FIXED32.tryDecode(reader, pack_fixed32)
             }
             305 -> {
               if (pack_sfixed32 == null) {
@@ -4049,7 +4049,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_sfixed32 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.SFIXED32.tryDecode(reader, pack_sfixed32!!)
+              ProtoAdapter.SFIXED32.tryDecode(reader, pack_sfixed32)
             }
             306 -> {
               if (pack_int64 == null) {
@@ -4059,7 +4059,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_int64 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.INT64.tryDecode(reader, pack_int64!!)
+              ProtoAdapter.INT64.tryDecode(reader, pack_int64)
             }
             307 -> {
               if (pack_uint64 == null) {
@@ -4069,7 +4069,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_uint64 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.UINT64.tryDecode(reader, pack_uint64!!)
+              ProtoAdapter.UINT64.tryDecode(reader, pack_uint64)
             }
             308 -> {
               if (pack_sint64 == null) {
@@ -4079,7 +4079,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_sint64 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.SINT64.tryDecode(reader, pack_sint64!!)
+              ProtoAdapter.SINT64.tryDecode(reader, pack_sint64)
             }
             309 -> {
               if (pack_fixed64 == null) {
@@ -4089,7 +4089,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_fixed64 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.FIXED64.tryDecode(reader, pack_fixed64!!)
+              ProtoAdapter.FIXED64.tryDecode(reader, pack_fixed64)
             }
             310 -> {
               if (pack_sfixed64 == null) {
@@ -4099,7 +4099,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_sfixed64 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.SFIXED64.tryDecode(reader, pack_sfixed64!!)
+              ProtoAdapter.SFIXED64.tryDecode(reader, pack_sfixed64)
             }
             311 -> {
               if (pack_bool == null) {
@@ -4109,7 +4109,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_bool = ArrayList(initialCapacity)
               }
-              ProtoAdapter.BOOL.tryDecode(reader, pack_bool!!)
+              ProtoAdapter.BOOL.tryDecode(reader, pack_bool)
             }
             312 -> {
               if (pack_float == null) {
@@ -4119,7 +4119,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_float = ArrayList(initialCapacity)
               }
-              ProtoAdapter.FLOAT.tryDecode(reader, pack_float!!)
+              ProtoAdapter.FLOAT.tryDecode(reader, pack_float)
             }
             313 -> {
               if (pack_double == null) {
@@ -4129,7 +4129,7 @@ public class AllTypes private constructor(
                   .toInt()
                 pack_double = ArrayList(initialCapacity)
               }
-              ProtoAdapter.DOUBLE.tryDecode(reader, pack_double!!)
+              ProtoAdapter.DOUBLE.tryDecode(reader, pack_double)
             }
             316 -> try {
               NestedEnum.ADAPTER.tryDecode(reader, pack_nested_enum)
@@ -4318,7 +4318,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_int32 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.INT32.tryDecode(reader, ext_pack_int32!!)
+              ProtoAdapter.INT32.tryDecode(reader, ext_pack_int32)
             }
             1_202 -> {
               if (ext_pack_uint32 == null) {
@@ -4328,7 +4328,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_uint32 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.UINT32.tryDecode(reader, ext_pack_uint32!!)
+              ProtoAdapter.UINT32.tryDecode(reader, ext_pack_uint32)
             }
             1_203 -> {
               if (ext_pack_sint32 == null) {
@@ -4338,7 +4338,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_sint32 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.SINT32.tryDecode(reader, ext_pack_sint32!!)
+              ProtoAdapter.SINT32.tryDecode(reader, ext_pack_sint32)
             }
             1_204 -> {
               if (ext_pack_fixed32 == null) {
@@ -4348,7 +4348,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_fixed32 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.FIXED32.tryDecode(reader, ext_pack_fixed32!!)
+              ProtoAdapter.FIXED32.tryDecode(reader, ext_pack_fixed32)
             }
             1_205 -> {
               if (ext_pack_sfixed32 == null) {
@@ -4358,7 +4358,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_sfixed32 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.SFIXED32.tryDecode(reader, ext_pack_sfixed32!!)
+              ProtoAdapter.SFIXED32.tryDecode(reader, ext_pack_sfixed32)
             }
             1_206 -> {
               if (ext_pack_int64 == null) {
@@ -4368,7 +4368,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_int64 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.INT64.tryDecode(reader, ext_pack_int64!!)
+              ProtoAdapter.INT64.tryDecode(reader, ext_pack_int64)
             }
             1_207 -> {
               if (ext_pack_uint64 == null) {
@@ -4378,7 +4378,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_uint64 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.UINT64.tryDecode(reader, ext_pack_uint64!!)
+              ProtoAdapter.UINT64.tryDecode(reader, ext_pack_uint64)
             }
             1_208 -> {
               if (ext_pack_sint64 == null) {
@@ -4388,7 +4388,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_sint64 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.SINT64.tryDecode(reader, ext_pack_sint64!!)
+              ProtoAdapter.SINT64.tryDecode(reader, ext_pack_sint64)
             }
             1_209 -> {
               if (ext_pack_fixed64 == null) {
@@ -4398,7 +4398,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_fixed64 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.FIXED64.tryDecode(reader, ext_pack_fixed64!!)
+              ProtoAdapter.FIXED64.tryDecode(reader, ext_pack_fixed64)
             }
             1_210 -> {
               if (ext_pack_sfixed64 == null) {
@@ -4408,7 +4408,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_sfixed64 = ArrayList(initialCapacity)
               }
-              ProtoAdapter.SFIXED64.tryDecode(reader, ext_pack_sfixed64!!)
+              ProtoAdapter.SFIXED64.tryDecode(reader, ext_pack_sfixed64)
             }
             1_211 -> {
               if (ext_pack_bool == null) {
@@ -4418,7 +4418,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_bool = ArrayList(initialCapacity)
               }
-              ProtoAdapter.BOOL.tryDecode(reader, ext_pack_bool!!)
+              ProtoAdapter.BOOL.tryDecode(reader, ext_pack_bool)
             }
             1_212 -> {
               if (ext_pack_float == null) {
@@ -4428,7 +4428,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_float = ArrayList(initialCapacity)
               }
-              ProtoAdapter.FLOAT.tryDecode(reader, ext_pack_float!!)
+              ProtoAdapter.FLOAT.tryDecode(reader, ext_pack_float)
             }
             1_213 -> {
               if (ext_pack_double == null) {
@@ -4438,7 +4438,7 @@ public class AllTypes private constructor(
                   .toInt()
                 ext_pack_double = ArrayList(initialCapacity)
               }
-              ProtoAdapter.DOUBLE.tryDecode(reader, ext_pack_double!!)
+              ProtoAdapter.DOUBLE.tryDecode(reader, ext_pack_double)
             }
             1_216 -> try {
               NestedEnum.ADAPTER.tryDecode(reader, ext_pack_nested_enum)
