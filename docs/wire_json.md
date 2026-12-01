@@ -40,6 +40,20 @@ val json = adapter.toJson(pizza)
 val parsedPizza = adapter.fromJson(json)
 ```
 
+### R8 and ProGuard
+
+The `wire-runtime` jar contains R8 and ProGuard rules for the types and members that the runtime finds by name.
+R8 and ProGuard read these rules from the jar, so you do not have to copy them.
+
+The JSON adapters use reflection to read the fields, builders and nested classes of each message.
+Wire cannot know which messages your app converts to JSON, so your app must keep them.
+Keep each of these messages, its nested classes, and the messages and enums that its fields use:
+
+```
+-keep class com.example.Pizza { *; }
+-keep class com.example.Pizza$* { *; }
+```
+
 ### Protoc
 
 Wire is interoperable with protoc for all proto3 messages. The JSON representation of proto2 is
