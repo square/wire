@@ -16,9 +16,9 @@
 
 # A WireField or WireOneofField annotation names its adapter in a string, such as "com.squareup.wire.ProtoAdapter#STRING".
 # ProtoAdapter.get(String) finds that class and field by name.
-# This rule keeps the names of the built-in adapters, and R8 can still remove the unused ones.
+# R8 does not see a read through such a string, so this rule keeps the built-in adapters and their names.
 -keepnames class com.squareup.wire.ProtoAdapter
--keepclassmembernames class com.squareup.wire.ProtoAdapter {
+-keepclassmembers class com.squareup.wire.ProtoAdapter {
   public static com.squareup.wire.ProtoAdapter *;
 }
 

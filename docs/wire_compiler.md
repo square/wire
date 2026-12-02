@@ -425,6 +425,7 @@ wire {
 
     // True to emit code that uses reflection for reading, writing, and toString
     // methods which are normally implemented with generated code.
+    // Apps that use R8 or ProGuard must keep these messages. See "R8 and ProGuard" in wire_json.md.
     compact = false
 
     // True to turn visibility of all generated types' constructors
