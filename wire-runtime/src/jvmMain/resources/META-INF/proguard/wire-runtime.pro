@@ -1,5 +1,9 @@
 # The Wire runtime finds these members and types by name or by class identity.
 
+# The reflective adapters read the Wire annotations on generated messages at runtime.
+# They also find the subclasses of a sealed oneof with Class.getDeclaredClasses(), which needs InnerClasses and EnclosingMethod.
+-keepattributes RuntimeVisibleAnnotations,InnerClasses,EnclosingMethod
+
 # ProtoAdapter.get(Class) reads the ADAPTER field of a message by name.
 -keepclassmembers class * extends com.squareup.wire.Message {
   public static com.squareup.wire.ProtoAdapter ADAPTER;
