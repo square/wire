@@ -345,6 +345,40 @@ class SwiftGeneratorTest {
     assertThat(code).doesNotContain("else if let")
   }
 
+  @Test fun jsonDecodingOfOneOfWithTheNameOfItsEnumUsesAClosure() {
+    val schema = buildSchema {
+      add(
+        "message.proto".toPath(),
+        """
+        |syntax = "proto3";
+        |
+        |message PinData {
+        |  string block = 1;
+        |}
+        |
+        |message Verification {
+        |  oneof PinRelatedData {
+        |    PinData pin_data = 1;
+        |    string pin_text = 2;
+        |  }
+        |}
+        """.trimMargin(),
+      )
+    }
+
+    val code = schema.generateSwift("Verification")
+
+    // The property `PinRelatedData` hides the enum `PinRelatedData` in the initializer, so a bare
+    // `PinRelatedData.pin_data` is ambiguous. An implicit member in a closure is not.
+    assertThat(code).contains(
+      """try _PinRelatedData.decode(PinData.self, from: container, as: { .pin_data($0) }, forKeys: "pinData", "pin_data")""",
+    )
+    assertThat(code).contains(
+      """try _PinRelatedData.decode(String.self, from: container, as: { .pin_text($0) }, forKeys: "pinText", "pin_text")""",
+    )
+    assertThat(code).doesNotContain("as: PinRelatedData.")
+  }
+
   @Test fun oneOfNamesDoNotCollideWithNestedTypes() {
     for (nestedType in listOf("message Selection {}", "enum Selection { UNKNOWN = 0; }")) {
       val schema = buildSchema {
