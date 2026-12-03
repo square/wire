@@ -1,6 +1,31 @@
 Change Log
 ==========
 
+Version 8.0.0-alpha02
+---------------------
+
+_2026-12-03_
+
+### Common
+
+* Fix: Moshi and Gson throw an `IllegalArgumentException` when JSON sets two non-null members of one oneof in generated Java code or in flat generated Kotlin code, as Wire 7 did. 8.0.0-alpha01 kept the last member instead. Binary decoding still keeps the last member on the wire (#3824)
+* Fix: Moshi and Gson skip a map entry whose enum value is unknown, as they already skip an unknown enum value in a repeated field. Before, they rejected the whole message. An explicit `null` map value is still rejected (#3832 by [Alex Castillo González][pcbeingused33])
+* Change: the Gradle plugin aligns each Wire artifact that is already in the dependency graph to at least the plugin version. It uses Gradle dependency constraints, so it adds no artifact, and a higher version still wins. Libraries that apply the plugin publish these constraints in their Gradle module metadata. This fixes builds where an older `wire-bom` or an older published library brings an older `wire-grpc-client` or another Wire artifact. A `strictly` pin of any Wire artifact to an older version now fails to resolve. Before, only a `strictly` pin of `wire-runtime` conflicted with the plugin. The plugin logs a warning when it raises a Wire artifact that the project declares at an older fixed version, and when a pin such as `force`, `eachDependency { useVersion }` or `enforcedPlatform` keeps a Wire artifact below the plugin version (#3831)
+* New: the `wire-runtime` jar ships R8 and ProGuard rules at `META-INF/proguard/wire-runtime.pro`. They cover the annotations, the `ADAPTER` fields, the `fromValue` methods of enums and the other classes that the runtime finds by name or by reflection, so apps that shrink their code no longer write these rules. Apps still need their own rules for messages that they convert to JSON and for Java messages generated with `compact = true` (#3835)
+* New: `wire-runtime`, `wire-grpc-client`, `wire-schema` and `wire-schema-tests` publish watchOS variants for `watchosArm32`, `watchosArm64`, `watchosDeviceArm64` and `watchosSimulatorArm64`. All four also publish `linuxArm64` variants, which only `wire-runtime` had (#3836)
+
+### Kotlin
+
+* ⚠ Breaking: Moshi and Gson throw an `IllegalArgumentException` when JSON sets two non-null members of one boxed or sealed oneof, like the protobuf JSON parsers from Google. Before, they kept the last member. A `null` member next to a value still keeps the value (#3825)
+* Fix: Moshi, Gson and `ProtoAdapter.newMessageAdapter` work for boxed oneofs that are generated without `javaInterop` or `buildersOnly`. Before, they failed with a `NoSuchFieldException`. The generator puts the new `@WireBoxedOneof` annotation on these oneofs. Generate the code again: code from an older Wire fails with an `IllegalStateException` that asks for this (#3827)
+* Fix: the generated `redact` of a flat oneof with `buildersOnly = true` keeps the member that is set. Before, it cleared the whole oneof. Generate the code again to get the fix (#3830)
+* Fix: generated Kotlin code no longer has needless `!!` operators. With Kotlin 2.3 and later, they caused warnings that broke builds with warnings as errors. Generate the code again to get the fix (#3833 by [Charlotte R][charlie-rbchd])
+
+### Swift
+
+* ⚠ Breaking: JSON decoding of a generated message throws `DecodingError.dataCorrupted` when JSON sets two non-null members of one oneof, like the protobuf runtimes from Google. Before, it kept the first member in declaration order. A `null` member next to a value still keeps the value. Generate the code again: code from older generators keeps the old behavior (#3826)
+* Fix: `UnknownFields` is 8 bytes and `ExtensibleUnknownFields` is 16 bytes again, as before 8.0.0-alpha01. In 8.0.0-alpha01, generated messages grew, and deep message graphs could overflow the stack of a thread in debug builds (#3823)
+
 Version 8.0.0-alpha01
 ---------------------
 
@@ -9,7 +34,7 @@ _2026-11-24_
 ### Common
 
 * ⚠ Breaking: Wire no longer generates `google.rpc.Status` or the types of `google/rpc/error_details.proto`. Kotlin and Java fields of these types use the new classes in the `com.squareup.wire.rpc` package of `wire-runtime`: `RpcStatus`, `ErrorInfo`, `RetryInfo`, `DebugInfo`, `QuotaFailure`, `PreconditionFailure`, `BadRequest`, `RequestInfo`, `ResourceInfo`, `Help` and `LocalizedMessage`. Their type URLs stay `type.googleapis.com/google.rpc.*`. Replace `com.google.rpc.Status`, `com.google.rpc.ErrorInfo` and the other types, or your own `java_package` classes, with these classes. `RpcStatus` has no Java builder: Java code creates it with its constructor and reads it with getters. Code that an older Wire generated still uses `com.google.rpc.*`, so generate all modules with the same Wire version. The Proto target no longer emits these two files. Swift does not change (#3758, #3759)
-* ⚠ Breaking: Wire packs proto3 `repeated bool` and `repeated` enum fields by default, as the proto3 spec and protoc do. The encoded bytes of these fields change, but every protobuf reader accepts both forms. Add `[packed = false]` to a field to keep the unpacked encoding. `wire.use_array` is now rejected on `bool` fields. `SyntaxRules.isPackedByDefault(type, label)` is deprecated in favor of `isPackedByDefault(type, label, isEnum)` (#3754)
+* ⚠ Breaking: Wire packs proto3 `repeated bool` and `repeated` enum fields by default, as the proto3 spec and protoc do. The encoded bytes of these fields change, but every protobuf reader accepts both forms. Add `[packed = false]` to a field to keep the unpacked encoding. `wire.use_array` is now rejected on `bool` fields. `SyntaxRules.isPackedByDefault(type, label)` is deprecated in favor of `isPackedByDefault(type, label, isEnum)`. The `@WireField` label of these fields is now `PACKED`, so code that compares the label with `REPEATED` misses them: use `label.isRepeated`, which Wire 7 also has, so this fix can land before the upgrade (#3754)
 * ⚠ Breaking: Java `compact = true` code, `ProtoAdapter.newMessageAdapter` and `Schema.protoAdapter` no longer write proto3 implicit-presence fields that hold an identity value, such as `0`, `""` or the zero enum constant. Their bytes now match protoc and generated adapters (#3752)
 * ⚠ Breaking: the `.proto` parser rejects the escapes that protoc rejects, such as `\q`, `\8` or `"C:\users"`. An octal escape above `\377` keeps its low eight bits, as in protoc (#3810, #3820)
 * New: the `.proto` parser decodes `\u` and `\U` escapes in string literals, as protoc does. Before, it dropped the backslash, so `"caf\u00e9"` became `cafu00e9` (#3810)
@@ -54,10 +79,10 @@ _2026-11-24_
 
 ### Swift
 
-* ⚠ Breaking: `UnknownFields` is a struct that keeps all unknown fields in one `Data` value, not a `[UInt32: Data]` typealias. `ExtensibleUnknownFields` is a `Sequence`, not a `Collection`. Dictionary APIs such as indexes, `merge`, `mapValues` and `removeAll` no longer compile on these types. Use `fieldsByTag` to get and set a `[UInt32: Data]`. Decoding many unknown fields uses much less memory (#3813)
+* ⚠ Breaking: `UnknownFields` is a struct that keeps all unknown fields in one `Data` value, not a `[UInt32: Data]` typealias. `ExtensibleUnknownFields` is a `Sequence`, not a `Collection`. Dictionary APIs such as indexes, `merge`, `mapValues` and `removeAll` no longer compile on these types. Use `fieldsByTag` to get and set a `[UInt32: Data]`. Decoding many unknown fields uses much less memory. Members of `UnknownFields` now come from the `Wire` module, so with `MemberImportVisibility` on, a file that uses them needs `import Wire`. Debug builds assert that each value holds only complete wire fields with its tag, so test data such as raw text under tag 0 fails the assertion (#3813)
 * ⚠ Breaking: the runtime packs proto3 repeated fields by default, and `[packed = false]` on a proto3 repeated field gives unpacked output (#3754)
 * Change: merges of repeated message fields in code from older Wire versions have the same work budget as the JVM runtime. Over the budget, decoding throws `ProtoDecoder.Error.invalidStructure`. Generate the code again to remove this cost (#3805)
-* Fix: the runtime compiles on Linux (#3762 by [Alex Castillo González][pcbeingused333])
+* Fix: the runtime compiles on Linux (#3762 by [Alex Castillo González][pcbeingused33])
 * Fix: map entries decode like protobuf-java and the JVM runtime (#3800)
 * Fix: `decodeSizeDelimited` decodes a zero-length element as an empty message and continues. Before, it stopped and dropped every element after it (#3775)
 * Fix: decoding JSON into `StructMessage`, `StructValue`, `ListValue` or a recursive generated message throws a `DecodingError` past 65 levels of nesting, the limit of the binary decoder (#3773, #3791)
@@ -2405,6 +2430,7 @@ Initial version.
  [bek-kah]: https://github.com/bek-kah
  [bom]: https://docs.gradle.org/6.2/userguide/platforms.html#sub:bom_import
  [brunofrts]: https://github.com/brunofrts
+ [charlie-rbchd]: https://github.com/charlie-rbchd
  [custom-handlers-doc]: https://square.github.io/wire/wire_compiler/#custom-handlers
  [custom-handlers-recipes]: https://github.com/square/wire/tree/c3c5f559556ad9d41582a0e0a025679b5493f7aa/wire-library/wire-schema-tests/src/test/java/com/squareup/wire/recipes
  [damianw]: https://github.com/damianw
@@ -2432,7 +2458,7 @@ Initial version.
  [okio_3_0_0_a_3]: https://square.github.io/okio/changelog/#version-300-alpha3
  [omarismail94]: https://github.com/omarismail94
  [paul35621]: https://github.com/paul35621
- [pcbeingused333]: https://github.com/pcbeingused333
+ [pcbeingused33]: https://github.com/pcbeingused33
  [quanturium]: https://github.com/quanturium
  [reflect]: https://github.com/grpc/grpc/blob/master/doc/server-reflection.md
  [sashaweiss-signal]: https://github.com/sashaweiss-signal
