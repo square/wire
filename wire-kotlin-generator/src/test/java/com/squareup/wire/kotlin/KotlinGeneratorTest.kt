@@ -3187,9 +3187,10 @@ class KotlinGeneratorTest {
     assertThat(code).contains("1 -> choice = Choice.Leaf(decodeMessageOrDefer(Leaf.ADAPTER, reader, 1, (choice as? Choice.Leaf)?.value))")
     assertThat(code).contains("2 -> choice = Choice.Text(ProtoAdapter.STRING.decode(reader))")
     assertThat(code).contains("val existing = choice")
-    assertThat(code).contains("if (existing is Choice.Leaf) choice = Choice.Leaf(finishMerge(reader, 1, Leaf.ADAPTER, existing.value)!!)")
-    // Nothing falls back to the previous value when the merge gives null.
-    assertThat(code).doesNotContain("?: it.value")
+    // The merge of a non-null value is never null. The fallback avoids `!!`, which lint checks and
+    // warnings-as-errors builds reject.
+    assertThat(code).contains("if (existing is Choice.Leaf) choice = Choice.Leaf(finishMerge(reader, 1, Leaf.ADAPTER, existing.value) ?: existing.value)")
+    assertThat(code).doesNotContain("!!")
   }
 
   @Test fun sealedOneofKeepsNullableMemberTypesNullable() {

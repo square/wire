@@ -1028,10 +1028,15 @@ class SwiftGenerator private constructor(
                 )
               }
 
+              // Inside the initializer, a property hides a type of the same name, for example a
+              // oneof `PinData` and its enum `PinData`. Members of such an enum use a closure.
+              val propertyNames = type.declaredFieldsAndOneOfFields.map { it.safeName }.toSet() +
+                type.oneOfs.map { it.safeName }
               type.oneOfs.forEach { oneOf ->
                 // The helper decodes every member and throws if two of them are non-null. A member
                 // that is null or missing is skipped, so a null next to a value keeps the value.
                 val enumName = oneOfSafeDeclaredTypeName(oneOf, type, oneOfEnumNames)
+                val enumIsHidden = enumName.simpleName in propertyNames
                 val decoderName = "_${oneOf.safeName}"
                 addStatement(
                   "var %N = %T(name: %L)",
@@ -1049,6 +1054,8 @@ class SwiftGenerator private constructor(
                   // backticks. A closure with an implicit member works for them.
                   val makeValue = if (field.safeName == "Type" || field.safeName == "Protocol") {
                     CodeBlock.of("{ .`%L`(\$0) }", field.safeName)
+                  } else if (enumIsHidden) {
+                    CodeBlock.of("{ .%N(\$0) }", field.safeName)
                   } else {
                     CodeBlock.of("%T.%N", enumName, field.safeName)
                   }

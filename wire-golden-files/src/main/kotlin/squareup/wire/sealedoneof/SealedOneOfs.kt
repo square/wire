@@ -195,7 +195,7 @@ public class SealedOneOfs private constructor(
         if (hasMerges(reader)) {
           run {
             val existing = builder.value_
-            if (existing is Value.FirstValue) builder.value_ = Value.FirstValue(finishMerge(reader, 1, SealedMessage.ADAPTER, existing.value)!!)
+            if (existing is Value.FirstValue) builder.value_ = Value.FirstValue(finishMerge(reader, 1, SealedMessage.ADAPTER, existing.value) ?: existing.value)
           }
           endMerges(reader)
         }
