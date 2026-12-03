@@ -779,8 +779,7 @@ Wire artifacts support these platforms:
 | `wire-schema`, `wire-schema-tests` | Yes | Yes | Yes | No |
 | `wire-compiler`, `wire-gradle-plugin`, `wire-moshi-adapter`, `wire-gson-support`, `wire-reflector`, `wire-grpc-mockwebserver` | Yes | No | No | No |
 
-Native includes `iosX64`, `iosArm64`, `iosSimulatorArm64`, `tvosX64`, `tvosArm64`, `tvosSimulatorArm64`, `macosX64`, `macosArm64`, `linuxX64`, and `mingwX64`.
-`wire-runtime` also supports `linuxArm64`.
+Native includes `iosX64`, `iosArm64`, `iosSimulatorArm64`, `tvosX64`, `tvosArm64`, `tvosSimulatorArm64`, `watchosArm32`, `watchosArm64`, `watchosDeviceArm64`, `watchosSimulatorArm64`, `macosX64`, `macosArm64`, `linuxX64`, `linuxArm64`, and `mingwX64`.
 Wasm includes `wasmJs` and `wasmWasi`.
 
 Only the JVM has a gRPC client implementation, which uses [OkHttp][okhttp].

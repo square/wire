@@ -29,12 +29,17 @@ kotlin {
     iosSimulatorArm64()
     // Required to generate tests tasks: https://youtrack.jetbrains.com/issue/KT-26547
     linuxX64()
+    linuxArm64()
     macosX64()
     macosArm64()
     mingwX64()
     tvosX64()
     tvosArm64()
     tvosSimulatorArm64()
+    watchosArm32()
+    watchosArm64()
+    watchosDeviceArm64()
+    watchosSimulatorArm64()
   }
   sourceSets {
     val commonMain by getting {
