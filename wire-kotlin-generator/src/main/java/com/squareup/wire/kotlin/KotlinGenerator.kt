@@ -2389,12 +2389,15 @@ class KotlinGenerator private constructor(
               for (field in sealedOneOf.fields.filter { it.type!!.isMessage }) {
                 val subclassType = sealedClassName.nestedClass(subclassNameAllocator[field])
                 val target = if (buildersOnly) "builder.%1N" else "%1N"
-                // A merged value can be null, for example for google.protobuf.Value.
-                val bang = if (field.type!!.typeName.isNullable) "" else "!!"
+                // A merged value can be null, for example for google.protobuf.Value. For other
+                // types, finishMerge returns null only if the existing value is null, which it is
+                // not here. Fall back to it instead of `!!`, which lint checks and
+                // warnings-as-errors builds reject.
+                val fallback = if (field.type!!.typeName.isNullable) "" else " ?: %2L.value"
                 beginControlFlow("run")
                 addStatement("val %2L = $target", fieldName, existing)
                 addStatement(
-                  "if (%2L is %3T) $target = %3T(%4M(reader, %5L, %6L, %2L.value)$bang)",
+                  "if (%2L is %3T) $target = %3T(%4M(reader, %5L, %6L, %2L.value)$fallback)",
                   fieldName,
                   existing,
                   subclassType,
