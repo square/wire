@@ -1,6 +1,17 @@
 Change Log
 ==========
 
+Version 8.0.0-alpha03
+---------------------
+
+_2026-12-03_
+
+### Common
+
+* Fix: generated code for oneofs compiles in two more cases. Generate the code again to get the fixes (#3837)
+  * Kotlin: the decoding of a sealed oneof no longer uses `!!` after it merges a message member. It falls back to the existing value, so lint checks that reject `!!` and builds with warnings as errors accept the code. Nullable members, such as `google.protobuf.Value`, still keep a null result.
+  * Swift: the JSON decoding of a oneof compiles when the enum of the oneof has the name of a property of the message, for example `oneof PinRelatedData`. Before, Swift reported "ambiguous use" of the enum.
+
 Version 8.0.0-alpha02
 ---------------------
 
