@@ -669,6 +669,35 @@ class WireJsonTest {
     }
   }
 
+  @Test fun nullElementInRepeatedEnumFieldThrows() {
+    val fieldName = if (jsonLibrary.preservingProtoFieldNames) "rep_nested_enum" else "repNestedEnum"
+    val json = """{"$fieldName":["A",null]}"""
+    try {
+      jsonLibrary.fromJson(json, AllTypesProto3::class.java)
+      fail()
+    } catch (expected: JsonDataException) {
+      // Moshi.
+      assertThat(expected).hasMessage(
+        "Repeated field $fieldName cannot contain a null element. Null values are not allowed " +
+          "inside repeated fields in proto JSON.",
+      )
+    } catch (expected: JsonSyntaxException) {
+      // Gson.
+      assertThat(expected).hasMessage(
+        "Repeated field $fieldName cannot contain a null element. Null values are not allowed " +
+          "inside repeated fields in proto JSON.",
+      )
+    }
+  }
+
+  @Test fun unknownEnumValueInRepeatedFieldIsSkipped() {
+    val value = jsonLibrary.fromJson(
+      """{"repNestedEnum":["A","NOT_A_CONSTANT",99]}""",
+      AllTypesProto3::class.java,
+    )
+    assertThat(value.rep_nested_enum).isEqualTo(listOf(AllTypesProto3.NestedEnum.A))
+  }
+
   /** A null value for a whole repeated field means unset, same as an empty list. */
   @Test fun nullValueForWholeRepeatedFieldIsAccepted() {
     val parsed = jsonLibrary.fromJson("""{"toppings":null}""", Pizza::class.java)
