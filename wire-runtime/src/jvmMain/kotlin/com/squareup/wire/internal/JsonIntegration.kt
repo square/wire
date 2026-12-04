@@ -33,8 +33,8 @@ abstract class JsonIntegration<F, A> {
   abstract fun frameworkAdapter(framework: F, type: Type): A
 
   /**
-   * Returns an adapter iterates a list of the target adapter. If [skipNull] is true, null evaluated
-   * value will be ignored.
+   * Returns an adapter iterates a list of the target adapter. If [skipNull] is true, elements whose
+   * value evaluates to null will be ignored. A JSON null is still preserved for validation.
    */
   abstract fun listAdapter(elementAdapter: A, skipNull: Boolean): A
 
