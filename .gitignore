@@ -40,3 +40,5 @@ deps-watch.toml
 
 .claude
 
+
+update_runtime_protos.sh
