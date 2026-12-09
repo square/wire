@@ -2174,6 +2174,14 @@ class SwiftGenerator private constructor(
     ): SwiftGenerator {
       val nameToTypeName = mutableMapOf<ProtoType, DeclaredTypeName>()
 
+      // Swift names of the top-level types this module declares. Swift resolves a bare name to
+      // this module's type before an imported one.
+      val localNames: Set<String> = schema.protoFiles
+        .flatMap { it.types }
+        .map { it.type }
+        .filter { it !in existingTypeModuleName && !builtInType(it) }
+        .mapTo(mutableSetOf()) { it.safeName }
+
       fun putAll(enclosingClassName: DeclaredTypeName?, types: List<Type>) {
         val nameToModules: Map<String, List<String>> = existingTypeModuleName
           .entries
@@ -2198,11 +2206,13 @@ class SwiftGenerator private constructor(
             val moduleName = existingTypeModuleName[protoType] ?: ""
             val isCommonSwiftType = protoType.simpleName in SWIFT_COMMON_TYPES
             val isInMultipleModules = (nameToModules[protoType.simpleName]?.size ?: 0) > 1
+            val isShadowedByLocalType = moduleName.isNotEmpty() && safeName in localNames
 
             // In some cases, a proto declares a message that collides with built-in Foundation and
-            // Swift stdlib types or the same name of a type exists across multiple modules.
-            // For those, we always qualify the type name to disambiguate.
-            if (isCommonSwiftType || isInMultipleModules) {
+            // Swift stdlib types or the same name of a type exists across multiple modules,
+            // including the module being generated. For those, we always qualify the type name to
+            // disambiguate.
+            if (isCommonSwiftType || isInMultipleModules || isShadowedByLocalType) {
               DeclaredTypeName.qualifiedTypeName("$moduleName.$referenceName")
             } else {
               DeclaredTypeName(moduleName, safeName)

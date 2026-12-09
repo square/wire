@@ -39,3 +39,14 @@ message ExtensionMessage {
 message DateTime {
   optional squareup.protos.kotlin.swift_modules.module_one.DateTime value = 1;
 }
+
+// Generated into a different Swift file than module_three's DateTime, so only qualifying the type
+// distinguishes the two.
+message ModuleOneDateTimeHolder {
+  optional squareup.protos.kotlin.swift_modules.module_one.DateTime value = 1;
+}
+
+message DateTimeHolder {
+  optional DateTime local = 1;
+  optional squareup.protos.kotlin.swift_modules.module_one.DateTime upstream = 2;
+}
