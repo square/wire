@@ -1,0 +1,61 @@
+/*
+ * Copyright 2026 Block, Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+syntax = "proto2";
+
+package squareup.protos.kotlin.oneof_unknown_enum;
+
+option java_package = "com.squareup.wire.protos.kotlin.oneofunknownenum";
+
+/** The schema of an old receiver. */
+message ThingV1 {
+  enum Unit {
+    UNIT_UNKNOWN = 0;
+    UNIT_BYTES = 1;
+    UNIT_KILOBYTES = 2;
+  }
+  optional string name = 1;
+  oneof thing_unit {
+    uint32 something_else = 2;
+    Unit unit = 3;
+  }
+  optional Unit outside_oneof = 4;
+}
+
+/** The schema of a new sender, with one more constant. */
+message ThingV2 {
+  enum Unit {
+    UNIT_UNKNOWN = 0;
+    UNIT_BYTES = 1;
+    UNIT_KILOBYTES = 2;
+    UNIT_MEGABYTES = 3;
+  }
+  optional string name = 1;
+  oneof thing_unit {
+    uint32 something_else = 2;
+    Unit unit = 3;
+  }
+  optional Unit outside_oneof = 4;
+}
+
+/** Like [ThingV1], for generated code that only has builders. */
+message ThingV1BuildersOnly {
+  optional string name = 1;
+  oneof thing_unit {
+    uint32 something_else = 2;
+    ThingV1.Unit unit = 3;
+  }
+  optional ThingV1.Unit outside_oneof = 4;
+}

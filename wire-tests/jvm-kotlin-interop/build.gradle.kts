@@ -37,6 +37,7 @@ wire {
       "oneof_merge_boxed.proto",
       "oneof_merge_sealed.proto",
       "oneof_merge_sealed_builders.proto",
+      "oneof_unknown_enum.proto",
       "option_redacted.proto",
       "packed_encoding.proto",
       "percents_in_kdoc.proto",
@@ -115,6 +116,19 @@ wire {
   kotlin {
     includes = listOf("squareup.protos.kotlin.oneof_merge_sealed.*")
     oneofMode = "sealed_class"
+    javaInterop = true
+  }
+
+  kotlin {
+    includes = listOf("squareup.protos.kotlin.oneof_unknown_enum.ThingV1BuildersOnly")
+    oneofMode = "boxed"
+    buildersOnly = true
+    javaInterop = true
+  }
+
+  kotlin {
+    includes = listOf("squareup.protos.kotlin.oneof_unknown_enum.*")
+    oneofMode = "boxed"
     javaInterop = true
   }
 

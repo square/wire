@@ -2339,6 +2339,22 @@ class KotlinGenerator private constructor(
             }
           }
         }
+        // Like other enum fields, an unknown constant in a boxed oneof becomes an unknown field.
+        for (boxOneOf in boxOneOfs) {
+          val fieldName = nameAllocator[boxOneOf]
+          for (field in boxOneOf.fields.filter { it.type!!.isEnum }) {
+            val keyName = nameAllocator[boxedOneOfKeyFieldName(boxOneOf.name, field.name)]
+            beginControlFlow("%L -> try", field.tag)
+            addStatement("${if (buildersOnly) "builder.%N" else "%N"} = %N.decode(reader)", fieldName, keyName)
+            nextControlFlow("catch (e: %T)", ProtoAdapter.EnumConstantNotFoundException::class)
+            addStatement(
+              "reader.addUnknownField(%L, %T.VARINT, e.value.toLong())",
+              tag,
+              FieldEncoding::class,
+            )
+            endControlFlow()
+          }
+        }
         if (boxOneOfs.isEmpty()) {
           addStatement("else -> reader.readUnknownField(%L)", tag)
         } else {
