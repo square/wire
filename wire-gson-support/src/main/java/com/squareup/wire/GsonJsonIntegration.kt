@@ -48,9 +48,17 @@ internal object GsonJsonIntegration : JsonIntegration<Gson, TypeAdapter<Any?>>()
     keyFormatter: JsonFormatter<*>,
     valueAdapter: TypeAdapter<Any?>,
     skipNull: Boolean,
+    allowNullValues: Boolean,
   ): TypeAdapter<Any?> {
     @Suppress("UNCHECKED_CAST")
-    return MapJsonAdapter(keyFormatter, mapKeyTypeName(keyFormatter), valueAdapter, skipNull).nullSafe() as TypeAdapter<Any?>
+    val adapter = MapJsonAdapter(
+      keyFormatter = keyFormatter,
+      keyTypeName = mapKeyTypeName(keyFormatter),
+      valueAdapter = valueAdapter,
+      skipNull = skipNull,
+      allowNullValues = allowNullValues,
+    )
+    return (if (allowNullValues) adapter.serializeNulls() else adapter).nullSafe() as TypeAdapter<Any?>
   }
 
   fun <T> TypeAdapter<T>.serializeNulls(): TypeAdapter<T> {
@@ -135,9 +143,10 @@ internal object GsonJsonIntegration : JsonIntegration<Gson, TypeAdapter<Any?>>()
     private val keyTypeName: String,
     private val valueAdapter: TypeAdapter<V>,
     private val skipNull: Boolean,
-  ) : TypeAdapter<Map<K, V>>() {
-    override fun read(reader: JsonReader): Map<K, V> {
-      val result = mutableMapOf<K, V>()
+    private val allowNullValues: Boolean,
+  ) : TypeAdapter<Map<K, V?>>() {
+    override fun read(reader: JsonReader): Map<K, V?> {
+      val result = mutableMapOf<K, V?>()
       reader.beginObject()
       while (reader.hasNext()) {
         val name = reader.nextName()
@@ -148,7 +157,7 @@ internal object GsonJsonIntegration : JsonIntegration<Gson, TypeAdapter<Any?>>()
         }
         val isJsonNull = reader.peek() == JsonToken.NULL
         val value = valueAdapter.read(reader)
-        if (value == null) {
+        if (value == null && !allowNullValues) {
           if (skipNull && !isJsonNull) continue
           throw JsonSyntaxException("expected a map value that is not null")
         }
@@ -158,7 +167,7 @@ internal object GsonJsonIntegration : JsonIntegration<Gson, TypeAdapter<Any?>>()
       return result
     }
 
-    override fun write(writer: JsonWriter, value: Map<K, V>?) {
+    override fun write(writer: JsonWriter, value: Map<K, V?>?) {
       writer.beginObject()
       for ((k, v) in value!!) {
         writer.name(keyFormatter.toStringOrNumber(k).toString())
