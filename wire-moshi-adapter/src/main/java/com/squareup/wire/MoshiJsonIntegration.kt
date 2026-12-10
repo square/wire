@@ -89,8 +89,9 @@ internal object MoshiJsonIntegration : JsonIntegration<Moshi, JsonAdapter<Any?>>
       val result = mutableListOf<T?>()
       reader.beginArray()
       while (reader.hasNext()) {
+        val isJsonNull = reader.peek() == JsonReader.Token.NULL
         val fromJson = single.fromJson(reader)
-        if (fromJson == null && skipNull) continue
+        if (fromJson == null && skipNull && !isJsonNull) continue
         result.add(fromJson)
       }
       reader.endArray()
