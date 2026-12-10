@@ -26,6 +26,7 @@ wire {
       "one_of.proto",
       "oneof_merge_boxed.proto",
       "oneof_merge_sealed.proto",
+      "oneof_unknown_enum.proto",
       "option_redacted.proto",
       "redacted_map.proto",
       "use_array.proto",
@@ -43,6 +44,12 @@ wire {
   kotlin {
     includes = listOf("squareup.protos.kotlin.oneof_merge_sealed.*")
     oneofMode = "sealed_class"
+    emitProtoReader32 = true
+  }
+
+  kotlin {
+    includes = listOf("squareup.protos.kotlin.oneof_unknown_enum.*")
+    oneofMode = "boxed"
     emitProtoReader32 = true
   }
 
