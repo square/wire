@@ -19,6 +19,11 @@ package squareup.protos.kotlin.oneof_unknown_enum;
 
 option java_package = "com.squareup.wire.protos.kotlin.oneofunknownenum";
 
+/** A message member makes the generated decoder merge repeated occurrences of the oneof. */
+message Leaf {
+  optional string name = 1;
+}
+
 /** The schema of an old receiver. */
 message ThingV1 {
   enum Unit {
@@ -30,6 +35,7 @@ message ThingV1 {
   oneof thing_unit {
     uint32 something_else = 2;
     Unit unit = 3;
+    Leaf leaf = 5;
   }
   optional Unit outside_oneof = 4;
 }
@@ -46,6 +52,7 @@ message ThingV2 {
   oneof thing_unit {
     uint32 something_else = 2;
     Unit unit = 3;
+    Leaf leaf = 5;
   }
   optional Unit outside_oneof = 4;
 }
@@ -56,6 +63,7 @@ message ThingV1BuildersOnly {
   oneof thing_unit {
     uint32 something_else = 2;
     ThingV1.Unit unit = 3;
+    Leaf leaf = 5;
   }
   optional ThingV1.Unit outside_oneof = 4;
 }

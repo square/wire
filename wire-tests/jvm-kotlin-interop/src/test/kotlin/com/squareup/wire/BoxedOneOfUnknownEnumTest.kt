@@ -18,9 +18,11 @@ package com.squareup.wire
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import com.squareup.wire.protos.kotlin.oneofunknownenum.Leaf
 import com.squareup.wire.protos.kotlin.oneofunknownenum.ThingV1
 import com.squareup.wire.protos.kotlin.oneofunknownenum.ThingV1BuildersOnly
 import com.squareup.wire.protos.kotlin.oneofunknownenum.ThingV2
+import okio.Buffer
 import okio.ByteString
 import org.junit.Test
 
@@ -49,16 +51,35 @@ class BoxedOneOfUnknownEnumTest {
   }
 
   @Test
-  fun unknownEnumInBoxedOneOfMatchesAnUnknownEnumOutsideTheOneOf() {
-    val inside = ThingV1.ADAPTER.decode(
-      ThingV2(thing_unit = OneOf(ThingV2.THING_UNIT_UNIT, ThingV2.Unit.UNIT_MEGABYTES)).encodeByteString(),
-    )
-    val outside = ThingV1.ADAPTER.decode(
-      ThingV2(outside_oneof = ThingV2.Unit.UNIT_MEGABYTES).encodeByteString(),
-    )
+  fun unknownEnumOutsideTheOneOfIsAnUnknownField() {
+    val bytes = ThingV2(outside_oneof = ThingV2.Unit.UNIT_MEGABYTES).encodeByteString()
 
-    assertThat(outside.outside_oneof).isNull()
-    assertThat(inside.unknownFields.size).isEqualTo(outside.unknownFields.size)
+    val decoded = ThingV1.ADAPTER.decode(bytes)
+
+    assertThat(decoded.outside_oneof).isNull()
+    assertThat(decoded.unknownFields).isEqualTo(bytes)
+  }
+
+  @Test
+  fun unknownEnumAfterAnotherMemberKeepsThatMember() {
+    val leaf = ThingV2(thing_unit = OneOf(ThingV2.THING_UNIT_LEAF, Leaf(name = "leaf"))).encodeByteString()
+    val bytes = Buffer().write(leaf).write(unitMegabytesField()).readByteString()
+
+    val decoded = ThingV1.ADAPTER.decode(bytes)
+
+    assertThat(decoded.thing_unit).isEqualTo(OneOf(ThingV1.THING_UNIT_LEAF, Leaf(name = "leaf")))
+    assertThat(decoded.unknownFields).isEqualTo(unitMegabytesField())
+  }
+
+  @Test
+  fun messageMemberAfterAnUnknownEnumIsKept() {
+    val leaf = ThingV2(thing_unit = OneOf(ThingV2.THING_UNIT_LEAF, Leaf(name = "leaf"))).encodeByteString()
+    val bytes = Buffer().write(unitMegabytesField()).write(leaf).readByteString()
+
+    val decoded = ThingV1.ADAPTER.decode(bytes)
+
+    assertThat(decoded.thing_unit).isEqualTo(OneOf(ThingV1.THING_UNIT_LEAF, Leaf(name = "leaf")))
+    assertThat(decoded.unknownFields).isEqualTo(unitMegabytesField())
   }
 
   @Test
