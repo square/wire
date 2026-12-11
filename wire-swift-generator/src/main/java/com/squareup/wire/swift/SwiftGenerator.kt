@@ -2166,20 +2166,43 @@ class SwiftGenerator private constructor(
 
     private val NEEDS_CUSTOM_CODABLE = setOf("Duration", "Timestamp")
 
+    /**
+     * Assumes that every top-level type of [schema] that isn't in [existingTypeModuleName] is
+     * generated into this module. Prefer the overload that takes the generated types: this one may
+     * qualify more upstream types than needed.
+     */
     @JvmStatic
     @JvmName("get")
     operator fun invoke(
       schema: Schema,
       existingTypeModuleName: Map<ProtoType, String> = emptyMap(),
     ): SwiftGenerator {
+      val generatedTypes = schema.protoFiles
+        .flatMap { it.types }
+        .map { it.type }
+        .filterTo(mutableSetOf()) { it !in existingTypeModuleName }
+      return invoke(schema, existingTypeModuleName, generatedTypes)
+    }
+
+    /**
+     * @param generatedTypes the types that are generated into this module. An upstream type whose
+     *   Swift name matches one of these top-level types is always qualified with its module.
+     */
+    @JvmStatic
+    @JvmName("get")
+    operator fun invoke(
+      schema: Schema,
+      existingTypeModuleName: Map<ProtoType, String>,
+      generatedTypes: Set<ProtoType>,
+    ): SwiftGenerator {
       val nameToTypeName = mutableMapOf<ProtoType, DeclaredTypeName>()
 
-      // Swift names of the top-level types this module declares. Swift resolves a bare name to
+      // Swift names of the top-level types this module generates. Swift resolves a bare name to
       // this module's type before an imported one.
       val localNames: Set<String> = schema.protoFiles
         .flatMap { it.types }
         .map { it.type }
-        .filter { it !in existingTypeModuleName && !builtInType(it) }
+        .filter { it in generatedTypes && it !in existingTypeModuleName && !builtInType(it) }
         .mapTo(mutableSetOf()) { it.safeName }
 
       fun putAll(enclosingClassName: DeclaredTypeName?, types: List<Type>) {
