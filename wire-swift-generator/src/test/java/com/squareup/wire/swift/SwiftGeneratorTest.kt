@@ -1202,6 +1202,72 @@ class SwiftGeneratorTest {
     assertThat(protocolCode).doesNotContain("``")
   }
 
+  @Test fun upstreamTypeWithTheSameNameAsALocalTypeIsQualified() {
+    val schema = buildSchema {
+      add(
+        "jobs.proto".toPath(),
+        """
+        |syntax = "proto2";
+        |
+        |package jobs;
+        |
+        |message Job {
+        |  optional string token = 1;
+        |}
+        |
+        |message Type {
+        |  optional string name = 1;
+        |}
+        """.trimMargin(),
+      )
+      add(
+        "team.proto".toPath(),
+        """
+        |syntax = "proto2";
+        |
+        |package team;
+        |
+        |import "jobs.proto";
+        |
+        |message Job {
+        |  optional string id = 1;
+        |}
+        |
+        |// Swift names jobs.Type `Type_` too.
+        |message Type_ {
+        |  optional string name = 1;
+        |}
+        |
+        |message Resources {
+        |  repeated jobs.Job jobs = 1;
+        |  optional jobs.Type kind = 2;
+        |}
+        |
+        |message Holder {
+        |  optional Job local = 1;
+        |}
+        """.trimMargin(),
+      )
+    }
+    val dependencies = mapOf(
+      ProtoType.get("jobs.Job") to "module_jobs",
+      ProtoType.get("jobs.Type") to "module_jobs",
+    )
+    val generator = SwiftGenerator(schema, dependencies)
+    fun generate(typeName: String) = FileSpec.builder("", typeName.substringAfter('.'))
+      .indent("    ")
+      .apply { generator.generateTypeTo(requireNotNull(schema.getType(typeName)), this) }
+      .build()
+      .toString()
+
+    // The file does not mention team.Job, but Swift would still resolve a bare `Job` to it.
+    val resourcesCode = generate("team.Resources")
+    assertThat(resourcesCode).contains("public var jobs: [module_jobs.Job] = []")
+    assertThat(resourcesCode).contains("public var kind: module_jobs.Type_?")
+    assertThat(generate("team.Holder")).contains("public var local: Job?")
+    assertThat(generate("team.Job")).contains("public struct Job {")
+  }
+
   @Test fun protoEnumConstantNamedDefaultedValueIsRenamedOnlyInProto3() {
     val schema = buildSchema {
       add(

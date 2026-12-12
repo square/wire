@@ -48,5 +48,7 @@ module_three:
   - squareup.protos.kotlin.swift_modules.module_three.SwiftModuleThreeMessage.NestedMessage
   - squareup.protos.kotlin.swift_modules.module_three.ExtensionMessage
   - squareup.protos.kotlin.swift_modules.module_three.DateTime
+  - squareup.protos.kotlin.swift_modules.module_three.ModuleOneDateTimeHolder
+  - squareup.protos.kotlin.swift_modules.module_three.DateTimeHolder
   dependencies:
   - module_one

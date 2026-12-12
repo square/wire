@@ -17,6 +17,7 @@ package com.squareup.wire.swift
 
 import com.squareup.wire.schema.Extend
 import com.squareup.wire.schema.Field
+import com.squareup.wire.schema.ProtoType
 import com.squareup.wire.schema.Schema
 import com.squareup.wire.schema.SchemaHandler
 import com.squareup.wire.schema.Service
@@ -33,7 +34,11 @@ class SwiftSchemaHandler : SchemaHandler() {
 
   override fun handle(schema: Schema, context: Context) {
     writtenPaths.clear()
-    generator = SwiftGenerator(schema, context.module?.upstreamTypes ?: mapOf())
+    generator = SwiftGenerator(
+      schema,
+      context.module?.upstreamTypes ?: mapOf(),
+      generatedTypes(schema, context),
+    )
     context.fileSystem.createDirectories(context.outDirectory)
     super.handle(schema, context)
   }
@@ -80,6 +85,25 @@ class SwiftSchemaHandler : SchemaHandler() {
     field: Field,
     context: Context,
   ): Path? = null
+
+  /**
+   * Returns the top-level types that [handle] will generate. This applies the same filters as
+   * [SchemaHandler.handle]. Types that an earlier target claimed are already in
+   * [Context.claimedDefinitions].
+   */
+  private fun generatedTypes(schema: Schema, context: Context): Set<ProtoType> {
+    val moduleTypes = context.module?.types
+    val claimedDefinitions = context.claimedDefinitions
+    return schema.protoFiles
+      .filter { context.inSourcePath(it) }
+      .flatMap { it.types }
+      .map { it.type }
+      .filterTo(mutableSetOf()) { type ->
+        (moduleTypes == null || type in moduleTypes) &&
+          (claimedDefinitions == null || type !in claimedDefinitions) &&
+          context.emittingRules.includes(type)
+      }
+  }
 
   /**
    * Warns if [filePath] differs only by case from a file written earlier. Such files overwrite

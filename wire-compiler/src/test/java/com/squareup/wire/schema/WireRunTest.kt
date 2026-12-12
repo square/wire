@@ -1800,6 +1800,63 @@ class WireRunTest {
       }
   }
 
+  @Test fun swiftQualifiesUpstreamTypeOnlyWhenAGeneratedTypeHasItsName() {
+    fs.add(
+      "protos/jobs.proto",
+      """
+          |package jobs;
+          |message Job {}
+          |message Kind {}
+          |message Shift {}
+          |
+      """.trimMargin(),
+    )
+    fs.add(
+      "libs/lib/job.proto",
+      """
+          |package lib;
+          |message Job {}
+          |
+      """.trimMargin(),
+    )
+    fs.add(
+      "protos/team.proto",
+      """
+          |package team;
+          |import "jobs.proto";
+          |import "lib/job.proto";
+          |message Kind {}
+          |message Shift {}
+          |message LibJobHolder {
+          |  optional lib.Job job = 1;
+          |}
+          |message Resources {
+          |  optional jobs.Job job = 1;
+          |  optional jobs.Kind kind = 2;
+          |  optional jobs.Shift shift = 3;
+          |}
+          |
+      """.trimMargin(),
+    )
+    val wireRun = WireRun(
+      sourcePath = listOf(Location.get("protos")),
+      protoPath = listOf(Location.get("libs")),
+      targets = listOf(SwiftTarget(outDirectory = "generated", excludes = listOf("team.Kind"))),
+      modules = mapOf(
+        "a" to Module(pruningRules = PruningRules.Builder().addRoot("jobs.*").build()),
+        "b" to Module(dependencies = setOf("a")),
+      ),
+    )
+    wireRun.execute(fs, logger)
+
+    // lib.Job is only on the proto path and team.Kind is excluded, so module b generates neither.
+    assertThat(fs.readUtf8("generated/b/Resources.swift")).all {
+      contains("public var job: Job?")
+      contains("public var kind: Kind?")
+      contains("public var shift: a.Shift?")
+    }
+  }
+
   @Test fun kotlinTypesDifferingByCaseInDifferentFilesAreWritten() {
     fs.add(
       "protos/one.proto",
