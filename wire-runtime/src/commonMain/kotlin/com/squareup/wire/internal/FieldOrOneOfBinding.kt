@@ -18,6 +18,7 @@ package com.squareup.wire.internal
 import com.squareup.wire.ProtoAdapter
 import com.squareup.wire.Syntax
 import com.squareup.wire.WireField
+import kotlin.concurrent.Volatile
 
 abstract class FieldOrOneOfBinding<M, B> {
   abstract val tag: Int
@@ -56,29 +57,48 @@ abstract class FieldOrOneOfBinding<M, B> {
    */
   abstract val writeIdentityValues: Boolean
 
+  // A runtime adapter has one binding for each field, so these values do not use `lazy`: each
+  // `lazy` delegate adds two objects to every binding. A plain field holds each value after the
+  // first read. A failed read throws and stores nothing, so the next read tries again. Two threads
+  // may both compute a value. They get equivalent values, and one of them stays in the field.
+  @Volatile private var primitiveArrayElementAdapterOrUnset: Any? = Unset
+
+  @Volatile private var adapterOrNull: ProtoAdapter<Any>? = null
+
+  /** 0 if not computed yet, 1 if false, 2 if true. */
+  @Volatile private var omitIdentityFromProtoState: Int = 0
+
   /**
    * The adapter for one element if this field uses a primitive array, like `IntArray`. This is null
    * for every other field.
    */
-  internal val primitiveArrayElementAdapter: ProtoAdapter<*>? by lazy {
-    singleAdapter.primitiveArrayElementAdapter()
-  }
+  internal val primitiveArrayElementAdapter: ProtoAdapter<*>?
+    get() {
+      val cached = primitiveArrayElementAdapterOrUnset
+      if (cached !== Unset) return cached as ProtoAdapter<*>?
+      return singleAdapter.primitiveArrayElementAdapter()
+        .also { primitiveArrayElementAdapterOrUnset = it }
+    }
 
   @Suppress("UNCHECKED_CAST")
-  val adapter: ProtoAdapter<Any> by lazy {
-    // Delegate adapters are created lazily; otherwise we could stack overflow!
-    if (isMap) {
-      ProtoAdapter.newMapAdapter(
-        keyAdapter as ProtoAdapter<Any>,
-        singleAdapter as ProtoAdapter<Any>,
-      ) as ProtoAdapter<Any>
-    } else if (primitiveArrayElementAdapter != null) {
-      // Adapters for primitive arrays are already packed.
-      singleAdapter as ProtoAdapter<Any>
-    } else {
-      singleAdapter.withLabel(label) as ProtoAdapter<Any>
+  val adapter: ProtoAdapter<Any>
+    get() {
+      adapterOrNull?.let { return it }
+      // Delegate adapters are created lazily; otherwise we could stack overflow!
+      val result = if (isMap) {
+        ProtoAdapter.newMapAdapter(
+          keyAdapter as ProtoAdapter<Any>,
+          singleAdapter as ProtoAdapter<Any>,
+        ) as ProtoAdapter<Any>
+      } else if (primitiveArrayElementAdapter != null) {
+        // Adapters for primitive arrays are already packed.
+        singleAdapter as ProtoAdapter<Any>
+      } else {
+        singleAdapter.withLabel(label) as ProtoAdapter<Any>
+      }
+      adapterOrNull = result
+      return result
     }
-  }
 
   /** Adds [value] to the builder. The value is null for `google.protobuf.NullValue` and `Value`. */
   abstract fun value(builder: B, value: Any?)
@@ -113,9 +133,14 @@ abstract class FieldOrOneOfBinding<M, B> {
   protected open fun isIdentity(value: Any): Boolean = value == adapter.identity
 
   /** A present message is always written, even a wrapper that holds an identity value. */
-  private val omitIdentityFromProto: Boolean by lazy {
-    label == WireField.Label.OMIT_IDENTITY && !writeIdentityValues && !isMessage
-  }
+  private val omitIdentityFromProto: Boolean
+    get() {
+      val state = omitIdentityFromProtoState
+      if (state != 0) return state == 2
+      val result = label == WireField.Label.OMIT_IDENTITY && !writeIdentityValues && !isMessage
+      omitIdentityFromProtoState = if (result) 2 else 1
+      return result
+    }
 
   fun omitFromJson(syntax: Syntax, value: Any?): Boolean {
     if (value == null) return true
@@ -130,3 +155,6 @@ abstract class FieldOrOneOfBinding<M, B> {
     return false
   }
 }
+
+/** Marks a cached value that is not computed yet, when null is a valid value. */
+private object Unset
