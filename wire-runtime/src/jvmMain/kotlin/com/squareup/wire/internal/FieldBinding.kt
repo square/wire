@@ -45,23 +45,31 @@ class FieldBinding<M : Message<M, B>, B : Message.Builder<M, B>> internal constr
   private val adapterString = wireField.adapter
   override val redacted: Boolean = wireField.redacted
 
-  /**
-   * The builder method of a oneof member that has no `ONE_OF` label, or null for other fields.
-   * Generated Java and generated Kotlin with builders do not emit `ONE_OF` labels. This method
-   * clears the other members of the oneof, so the last member on the wire wins.
-   */
-  private val oneOfBuilderMethod: Method? = when {
-    builderType.isAssignableFrom(KotlinConstructorBuilder::class.java) -> null
-    wireField.label.isOneOf -> null
-    wireField.oneofName.isEmpty() -> null
-    else -> builderOneOfMethod(builderType)
-  }
-  private val builderSetter = getBuilderSetter(builderType, wireField, oneOfBuilderMethod)
+  private val builderSetter: (B, Any?) -> Unit
 
   // Only a field with a oneof builder method needs a separate JSON setter. Other fields share the
   // binary setter, so they do no second reflective lookup.
-  private val jsonBuilderSetter =
-    if (oneOfBuilderMethod == null) builderSetter else getBuilderSetter(builderType, wireField, null)
+  private val jsonBuilderSetter: (B, Any?) -> Unit
+
+  init {
+    // The builder method of a oneof member that has no `ONE_OF` label, or null for other fields.
+    // Generated Java and generated Kotlin with builders do not emit `ONE_OF` labels. This method
+    // clears the other members of the oneof, so the last member on the wire wins. Only the
+    // setters keep it, so the binding does not store it in a field of its own.
+    val oneOfBuilderMethod: Method? = when {
+      builderType.isAssignableFrom(KotlinConstructorBuilder::class.java) -> null
+      wireField.label.isOneOf -> null
+      wireField.oneofName.isEmpty() -> null
+      else -> builderOneOfMethod(builderType)
+    }
+    builderSetter = getBuilderSetter(builderType, wireField, oneOfBuilderMethod)
+    jsonBuilderSetter = if (oneOfBuilderMethod == null) {
+      builderSetter
+    } else {
+      getBuilderSetter(builderType, wireField, null)
+    }
+  }
+
   private val builderGetter = getBuilderGetter(builderType, wireField)
   private val instanceGetter = getInstanceGetter(messageType)
 
@@ -70,9 +78,12 @@ class FieldBinding<M : Message<M, B>, B : Message.Builder<M, B>> internal constr
 
   // Decoding reads this for every field, and the lookup uses reflection. A failed lookup throws and
   // is not stored, so the next read tries again. Two threads may both look up the same adapter.
-  override val singleAdapter: ProtoAdapter<*> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-    ProtoAdapter.get(adapterString, classLoader)
-  }
+  // A plain field holds it instead of a `lazy` delegate, which would add two objects per field.
+  @Volatile private var singleAdapterOrNull: ProtoAdapter<*>? = null
+
+  override val singleAdapter: ProtoAdapter<*>
+    get() = singleAdapterOrNull
+      ?: ProtoAdapter.get(adapterString, classLoader).also { singleAdapterOrNull = it }
 
   override val isMap: Boolean
     get() = keyAdapterString.isNotEmpty()
