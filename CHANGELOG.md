@@ -1,6 +1,23 @@
 Change Log
 ==========
 
+Version 8.0.0-alpha04
+---------------------
+
+_2026-12-16_
+
+### Common
+
+* Fix: runtime adapters use less memory. For a runtime adapter and a Moshi adapter of the same message, each field now uses 659 bytes instead of 778. Since 8.0.0-alpha01, each field used three more `lazy` values, and services that keep many adapters could run out of memory. Runtime adapters are what Moshi, Gson, `ProtoAdapter.newMessageAdapter` and Java `compact = true` code use (#3847)
+
+### Kotlin
+
+* Fix: when a boxed oneof receives an enum value that the receiver does not know, the generated decoder stores it in `unknownFields`, as it does for other enum fields. Before, it threw `EnumConstantNotFoundException`. Generate the code again to get the fix (#3845)
+
+### Swift
+
+* Fix: generated code uses the qualified name of a type from another module when a local type has the same simple name. Before, if the file did not refer to the local type, the field kept the bare name. Swift then resolved the name to the local type, so the code compiled but decoded the field as the wrong message. Generate the code again to get the fix (#3843 by [Eric Amorde][amorde])
+
 Version 8.0.0-alpha03
 ---------------------
 
