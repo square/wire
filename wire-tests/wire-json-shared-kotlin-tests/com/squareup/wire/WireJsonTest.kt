@@ -252,6 +252,49 @@ class WireJsonTest {
     )
   }
 
+  @Test fun allStructMapWithInt32Keys() {
+    if (jsonLibrary.writeIdentityValues || jsonLibrary.preservingProtoFieldNames) return
+
+    val value = AllStructs.Builder()
+      .map_int32_struct(mapOf(1 to mapOf("a" to 1.0, "b" to null)))
+      .map_int32_list(mapOf(2 to listOf("a", 3.0, null)))
+      .map_int32_value_a(mapOf(3 to "hello", 4 to null, 5 to 42.0))
+      .map_int32_null_value(mapOf(6 to null))
+      .build()
+
+    val json = """
+      |{
+      |  "mapInt32Struct": {
+      |    "1": {
+      |      "a": 1.0,
+      |      "b": null
+      |    }
+      |  },
+      |  "mapInt32List": {
+      |    "2": [
+      |      "a",
+      |      3.0,
+      |      null
+      |    ]
+      |  },
+      |  "mapInt32ValueA": {
+      |    "3": "hello",
+      |    "4": null,
+      |    "5": 42.0
+      |  },
+      |  "mapInt32NullValue": {
+      |    "6": null
+      |  }
+      |}
+    """.trimMargin()
+
+    assertJsonEquals(json, jsonLibrary.toJson(value, AllStructs::class.java))
+
+    val parsed = jsonLibrary.fromJson(json, AllStructs::class.java)
+    assertThat(parsed).isEqualTo(value)
+    assertThat(AllStructs.ADAPTER.encode(parsed)).isEqualTo(AllStructs.ADAPTER.encode(value))
+  }
+
   @Test fun pizzaDelivery() {
     if (jsonLibrary.writeIdentityValues) return
 
