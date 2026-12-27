@@ -18,7 +18,9 @@ package com.squareup.wire
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEqualTo
+import assertk.assertions.isSameInstanceAs
 import com.squareup.wire.protos.kotlin.edgecases.OneField
+import com.squareup.wire.protos.kotlin.edgecases.Recursive
 import com.squareup.wire.protos.kotlin.unknownfields.NestedVersionOne
 import com.squareup.wire.protos.kotlin.unknownfields.NestedVersionTwo
 import com.squareup.wire.protos.kotlin.unknownfields.VersionOne
@@ -76,13 +78,16 @@ class WithoutUnknownFieldsTest {
   fun withoutUnknownFieldsDoesNotRecurseIntoNestedMessages() {
     val v2 = VersionTwo(
       i = 111,
+      v2_i = 12345,
       obj = NestedVersionTwo(i = 111, v2_i = 12345),
     )
     val v1 = v1Adapter.decode(v2Adapter.encode(v2))
 
+    assertThat(v1.unknownFields).isNotEqualTo(ByteString.EMPTY)
+    assertThat(v1.obj!!.unknownFields).isNotEqualTo(ByteString.EMPTY)
     val stripped = v1.withoutUnknownFields()
     assertThat(stripped.unknownFields).isEqualTo(ByteString.EMPTY)
-    assertThat(stripped.obj!!.unknownFields).isNotEqualTo(ByteString.EMPTY)
+    assertThat(stripped.obj).isEqualTo(v1.obj)
   }
 
   @Test
@@ -98,10 +103,24 @@ class WithoutUnknownFieldsTest {
   }
 
   @Test
-  fun withoutUnknownFieldsOnMessageWithNoneEqualsOriginal() {
+  fun withoutUnknownFieldsOnMessageWithOnlyUnknownFields() {
+    val data = "109506".decodeHex()
+    val message = OneField.ADAPTER.decode(data)
+    assertThat(message.unknownFields).isEqualTo(data)
+    assertThat(message.withoutUnknownFields()).isEqualTo(OneField())
+  }
+
+  @Test
+  fun withoutUnknownFieldsReturnsOriginalWhenAllFieldsAreKnown() {
     val known = VersionOne(i = 111, obj = NestedVersionOne(i = 111))
-    assertThat(known.unknownFields).isEqualTo(ByteString.EMPTY)
-    assertThat(known.withoutUnknownFields()).isEqualTo(known)
-    assertThat(known.withoutUnknownFields().unknownFields).isEqualTo(ByteString.EMPTY)
+    assertThat(known.withoutUnknownFields()).isSameInstanceAs(known)
+  }
+
+  @Test
+  fun withoutUnknownFieldsSkipsDecodingPastTheRecursionLimit() {
+    var message = Recursive()
+    // The decoder counts the root toward its limit of 100 messages.
+    repeat(100) { message = Recursive(recursive = message) }
+    assertThat(message.withoutUnknownFields()).isSameInstanceAs(message)
   }
 }
