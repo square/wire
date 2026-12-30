@@ -27,6 +27,126 @@ import kotlin.test.Test
 import okio.Path.Companion.toPath
 
 class SwiftGeneratorTest {
+  @Test fun boxesLargeOptionalMessagesAfterAccountingForTheirChildren() {
+    val schema = buildSchema {
+      add(
+        "tree.proto".toPath(),
+        """
+        |syntax = "proto3";
+        |message Leaf {
+        |  string a = 1;
+        |  string b = 2;
+        |  string c = 3;
+        |  string d = 4;
+        |}
+        |message Pair {
+        |  Leaf left = 1;
+        |  Leaf right = 2;
+        |  bool active = 3;
+        |}
+        |message Branch {
+        |  Pair pair = 1;
+        |  string label = 2;
+        |}
+        |message Tree {
+        |  Tree child = 1;
+        |  Branch branch = 2;
+        |  repeated Pair pairs = 3;
+        |  map<string, Pair> index = 4;
+        |}
+        """.trimMargin(),
+      )
+    }
+
+    // The two leaves make Pair large. Boxing it makes Branch small again.
+    assertThat(schema.generateSwift("Pair")).doesNotContain("@Indirect")
+    assertThat(schema.generateSwift("Branch")).contains("@Indirect\n    public var pair: Pair?")
+    val tree = schema.generateSwift("Tree")
+    assertThat(tree).contains("@Indirect\n    public var child: Tree?")
+    assertThat(tree.lines().count { it.trim() == "@Indirect" }).isEqualTo(1)
+  }
+
+  @Test fun boxesAtTheEstimatedSizeThreshold() {
+    // Seven strings and unknown fields take 120 bytes before the last scalar.
+    val strings = (1..7).joinToString(" ") { "string f$it = $it;" }
+    val schema = buildSchema {
+      add(
+        "threshold.proto".toPath(),
+        """
+        |syntax = "proto3";
+        |message Below { $strings int32 last = 8; }
+        |message At { $strings int64 last = 8; }
+        |message Parent {
+        |  Below small = 1;
+        |  At large = 2;
+        |}
+        """.trimMargin(),
+      )
+    }
+
+    val code = schema.generateSwift("Parent")
+    assertThat(code).doesNotContain("@Indirect\n    public var small:")
+    assertThat(code).contains("@Indirect\n    public var large: At?")
+  }
+
+  @Test fun existingBoxesAndOneOfAlternativesDoNotAddUp() {
+    val schema = buildSchema {
+      add(
+        "choice.proto".toPath(),
+        """
+        |syntax = "proto3";
+        |message Wide {
+        |  ${(1..16).joinToString(" ") { "string f$it = $it;" }}
+        |}
+        |message Choice {
+        |  string label = 1;
+        |  Wide wide = 13;
+        |  repeated Wide items = 2;
+        |  map<string, Wide> lookup = 3;
+        |  oneof value {
+        |    ${(4..12).joinToString(" ") { "string s$it = $it;" }}
+        |  }
+        |}
+        |message Parent {
+        |  Choice choice = 1;
+        |  Wide wide = 2;
+        |}
+        """.trimMargin(),
+      )
+    }
+
+    assertThat(schema.generateSwift("Wide")).contains("@CopyOnWrite")
+    assertThat(schema.generateSwift("Parent")).doesNotContain("@Indirect")
+  }
+
+  @Test fun preservesRequiredFieldsAndProjectedDefaults() {
+    val schema = buildSchema {
+      add(
+        "defaults.proto".toPath(),
+        """
+        |syntax = "proto2";
+        |message Defaulted {
+        |  ${(1..8).joinToString(" ") { "optional string f$it = $it;" }}
+        |}
+        |message Required {
+        |  ${(1..8).joinToString(" ") { "required string f$it = $it;" }}
+        |}
+        |message Parent {
+        |  optional Defaulted defaulted = 1;
+        |  required Required required_value = 2;
+        |  optional Required optional_value = 3;
+        |}
+        """.trimMargin(),
+      )
+    }
+
+    val code = schema.generateSwift("Parent")
+    assertThat(code).contains("@ProtoDefaulted\n    public var defaulted: Defaulted?")
+    assertThat(code).contains("public var required_value: Required\n")
+    assertThat(code).contains("@Indirect\n    public var optional_value: Required?")
+    assertThat(code.lines().count { it.trim() == "@Indirect" }).isEqualTo(1)
+  }
+
   @Test fun singularProto3ExtensionAccessorsAreOptional() {
     val schema = buildSchema {
       add(
