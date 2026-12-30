@@ -127,6 +127,9 @@ public abstract interface class com/squareup/wire/MessageSource : java/io/Closea
 	public abstract fun read ()Ljava/lang/Object;
 }
 
+public final class com/squareup/wire/MissingRequiredFieldsException : java/lang/IllegalStateException {
+}
+
 public final class com/squareup/wire/OneOf {
 	public fun <init> (Lcom/squareup/wire/OneOf$Key;Ljava/lang/Object;)V
 	public final fun component1 ()Lcom/squareup/wire/OneOf$Key;

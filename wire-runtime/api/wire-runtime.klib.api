@@ -750,6 +750,8 @@ final class com.squareup.wire/Instant { // com.squareup.wire/Instant|null[0]
     final fun hashCode(): kotlin/Int // com.squareup.wire/Instant.hashCode|hashCode(){}[0]
 }
 
+final class com.squareup.wire/MissingRequiredFieldsException : kotlin/IllegalStateException // com.squareup.wire/MissingRequiredFieldsException|null[0]
+
 final class com.squareup.wire/ProtoWriter { // com.squareup.wire/ProtoWriter|null[0]
     constructor <init>(okio/BufferedSink) // com.squareup.wire/ProtoWriter.<init>|<init>(okio.BufferedSink){}[0]
 

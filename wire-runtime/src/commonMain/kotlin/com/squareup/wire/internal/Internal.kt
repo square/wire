@@ -26,6 +26,7 @@ import com.squareup.wire.FieldMask
 import com.squareup.wire.Instant
 import com.squareup.wire.MergeContext
 import com.squareup.wire.Message
+import com.squareup.wire.MissingRequiredFieldsException
 import com.squareup.wire.OneOf
 import com.squareup.wire.ProtoAdapter
 import com.squareup.wire.ProtoReader
@@ -197,7 +198,7 @@ fun missingRequiredFields(vararg args: Any?): IllegalStateException {
       }
     }
   }
-  throw IllegalStateException("Required field$plural not set:$fields")
+  throw MissingRequiredFieldsException("Required field$plural not set:$fields")
 }
 
 /** Throw [NullPointerException] if any of `list`'s items is null. */

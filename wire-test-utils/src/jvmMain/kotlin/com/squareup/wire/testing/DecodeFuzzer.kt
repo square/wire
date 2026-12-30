@@ -16,6 +16,7 @@
 package com.squareup.wire.testing
 
 import com.squareup.wire.Message
+import com.squareup.wire.MissingRequiredFieldsException
 import com.squareup.wire.ProtoAdapter
 import com.squareup.wire.ProtoReader
 import com.squareup.wire.WireEnum
@@ -65,11 +66,11 @@ object DecodeFuzzer {
      */
     val tags: List<Int> = (1..20).toList(),
     /**
-     * Generated code throws an [IllegalStateException] named "Required field..." when a proto2
-     * `required` field is missing on the wire. This is a known gap: `decode` is declared to throw
-     * only [IOException], and changing the exception type is outside this test. The fuzzer accepts
-     * that one exception, only for message types that have required fields. Set this to true for
-     * those types. No other [IllegalStateException] is accepted.
+     * Generated code throws a [MissingRequiredFieldsException] when a proto2 `required` field is
+     * missing on the wire. This is a known gap: `decode` is declared to throw only [IOException],
+     * and this exception is an [IllegalStateException]. The fuzzer accepts that one exception, only
+     * for message types that have required fields. Set this to true for those types. No other
+     * [IllegalStateException] is accepted.
      */
     val missingRequiredFieldsAllowed: Boolean = false,
     /** The base seed. `WIRE_FUZZ_SEED` overrides it. */
@@ -160,9 +161,7 @@ object DecodeFuzzer {
 
   private fun isAllowed(e: Throwable, config: Config): Boolean = when {
     e is IOException -> true
-    config.missingRequiredFieldsAllowed &&
-      e is IllegalStateException &&
-      e.message?.startsWith("Required field") == true -> true
+    e is MissingRequiredFieldsException -> config.missingRequiredFieldsAllowed
     else -> false
   }
 

@@ -17,7 +17,10 @@
 
 package com.squareup.wire
 
+import assertk.assertFailure
 import assertk.assertThat
+import assertk.assertions.hasMessage
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isSameInstanceAs
 import com.squareup.wire.protos.person.Person
 import com.squareup.wire.protos.person.Person.PhoneNumber
@@ -48,5 +51,11 @@ class WireKotlinTest {
     // Round-trip these instances through the builder and ensure the lists are the same instances.
     assertThat(personWithPhone.newBuilder().build().phone).isSameInstanceAs(personWithPhone.phone)
     assertThat(personNoPhone.newBuilder().build().phone).isSameInstanceAs(personNoPhone.phone)
+  }
+
+  @Test fun decodingWithoutRequiredFieldsThrows() {
+    assertFailure { Person.ADAPTER.decode(ByteArray(0)) }
+      .isInstanceOf<MissingRequiredFieldsException>()
+      .hasMessage("Required fields not set:\n  id\n  name")
   }
 }
