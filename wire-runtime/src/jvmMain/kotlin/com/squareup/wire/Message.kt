@@ -60,8 +60,22 @@ protected actual constructor(
    */
   actual abstract fun newBuilder(): B
 
-  /** Returns this message with any unknown fields removed. */
-  fun withoutUnknownFields(): M = newBuilder().clearUnknownFields().build()
+  /**
+   * Returns this message with its unknown fields removed. Nested messages keep their unknown fields.
+   *
+   * Wire adapters write [unknownFields] verbatim at the end of each encoded message. Decoding just
+   * the preceding bytes avoids [newBuilder], which is unavailable for Kotlin messages generated
+   * without Java interop.
+   */
+  fun withoutUnknownFields(): M {
+    @Suppress("UNCHECKED_CAST")
+    val message = this as M
+    val unknownFieldsSize = unknownFields.size
+    if (unknownFieldsSize == 0) return message
+
+    val encoded = adapter.encodeByteString(message)
+    return adapter.decode(encoded.substring(0, encoded.size - unknownFieldsSize))
+  }
 
   @Suppress("UNCHECKED_CAST")
   override fun toString(): String = adapter.toString(this as M)

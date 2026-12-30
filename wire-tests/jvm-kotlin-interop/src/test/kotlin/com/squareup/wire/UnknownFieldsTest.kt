@@ -132,6 +132,7 @@ class UnknownFieldsTest {
     // Clears the unknown fields from v1Builder.
     val v1Known = v1Builder.clearUnknownFields().build()
     assertThat(v1Known.unknownFields).isEqualTo(ByteString.EMPTY)
+    assertThat(v1.withoutUnknownFields()).isEqualTo(v1Known)
 
     // Adds unknown fields of v1 to v1Builder.
     val addedUnknown = v1Builder.addUnknownFields(v1.unknownFields).build()
