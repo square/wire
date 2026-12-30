@@ -43,9 +43,17 @@ internal object MoshiJsonIntegration : JsonIntegration<Moshi, JsonAdapter<Any?>>
     keyFormatter: JsonFormatter<*>,
     valueAdapter: JsonAdapter<Any?>,
     skipNull: Boolean,
+    allowNullValues: Boolean,
   ): JsonAdapter<Any?> {
     @Suppress("UNCHECKED_CAST")
-    return MapJsonAdapter(keyFormatter, mapKeyTypeName(keyFormatter), valueAdapter, skipNull).nullSafe() as JsonAdapter<Any?>
+    val adapter = MapJsonAdapter(
+      keyFormatter = keyFormatter,
+      keyTypeName = mapKeyTypeName(keyFormatter),
+      valueAdapter = valueAdapter,
+      skipNull = skipNull,
+      allowNullValues = allowNullValues,
+    )
+    return (if (allowNullValues) adapter.serializeNulls() else adapter).nullSafe() as JsonAdapter<Any?>
   }
 
   override fun structAdapter(framework: Moshi): JsonAdapter<Any?> = framework.adapter<Any?>(Object::class.java).serializeNulls().nullSafe()
@@ -115,9 +123,10 @@ internal object MoshiJsonIntegration : JsonIntegration<Moshi, JsonAdapter<Any?>>
     private val keyTypeName: String,
     private val valueAdapter: JsonAdapter<V>,
     private val skipNull: Boolean,
-  ) : JsonAdapter<Map<K, V>>() {
-    override fun fromJson(reader: JsonReader): Map<K, V> {
-      val result = mutableMapOf<K, V>()
+    private val allowNullValues: Boolean,
+  ) : JsonAdapter<Map<K, V?>>() {
+    override fun fromJson(reader: JsonReader): Map<K, V?> {
+      val result = mutableMapOf<K, V?>()
       reader.beginObject()
       while (reader.hasNext()) {
         val name = reader.nextName()
@@ -128,7 +137,7 @@ internal object MoshiJsonIntegration : JsonIntegration<Moshi, JsonAdapter<Any?>>
         }
         val isJsonNull = reader.peek() == JsonReader.Token.NULL
         val value = valueAdapter.fromJson(reader)
-        if (value == null) {
+        if (value == null && !allowNullValues) {
           if (skipNull && !isJsonNull) continue
           throw JsonDataException("expected a map value that is not null")
         }
@@ -138,7 +147,7 @@ internal object MoshiJsonIntegration : JsonIntegration<Moshi, JsonAdapter<Any?>>
       return result
     }
 
-    override fun toJson(writer: JsonWriter, value: Map<K, V>?) {
+    override fun toJson(writer: JsonWriter, value: Map<K, V?>?) {
       writer.beginObject()
       for ((k, v) in value!!) {
         writer.name(keyFormatter.toStringOrNumber(k).toString())

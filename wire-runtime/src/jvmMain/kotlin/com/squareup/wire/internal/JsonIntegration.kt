@@ -40,13 +40,15 @@ abstract class JsonIntegration<F, A> {
 
   /**
    * Returns an adapter iterates keys and values of the target adapter. If [skipNull] is true,
-   * entries whose value evaluates to null will be ignored. A JSON null is still rejected.
+   * entries whose value evaluates to null will be ignored. If [allowNullValues] is true, null
+   * values are preserved instead of rejected.
    */
   abstract fun mapAdapter(
     framework: F,
     keyFormatter: JsonFormatter<*>,
     valueAdapter: A,
     skipNull: Boolean,
+    allowNullValues: Boolean = false,
   ): A
 
   /**
@@ -77,7 +79,19 @@ abstract class JsonIntegration<F, A> {
     field: FieldOrOneOfBinding<M, B>,
   ): A {
     if (field.singleAdapter.isStruct) {
-      return structAdapter(framework)
+      val structAdapter = structAdapter(framework)
+      return if (field.isMap) {
+        mapAdapter(
+          framework = framework,
+          keyFormatter = mapKeyJsonFormatter(field.keyAdapter),
+          valueAdapter = structAdapter,
+          skipNull = false,
+          allowNullValues = field.singleAdapter == ProtoAdapter.STRUCT_VALUE ||
+            field.singleAdapter == ProtoAdapter.STRUCT_NULL,
+        )
+      } else {
+        structAdapter
+      }
     }
 
     // A field that uses a primitive array encodes the same JSON as a list of its elements.
