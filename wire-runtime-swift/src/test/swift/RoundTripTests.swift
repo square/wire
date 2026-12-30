@@ -19,6 +19,29 @@ import XCTest
 
 final class RoundTripTests: XCTestCase {
 
+    func testLargeOptionalMessagesUseIndirectStorage() throws {
+        XCTAssertLessThan(MemoryLayout<StorageNode>.size, MemoryLayout<StorageLeaf>.size)
+
+        let leaf = StorageLeaf(
+            value1: "one", value2: "", value3: "", value4: "",
+            value5: "", value6: "", value7: "", value8: "",
+            value9: "", value10: "", value11: "", value12: "twelve"
+        )
+        let original = StorageNode { $0.first = leaf }
+        var copy = original
+        copy.first?.value1 = "changed"
+        copy.child = original
+        XCTAssertEqual(original.first, leaf)
+        XCTAssertEqual(copy.first?.value1, "changed")
+
+        let binary = try ProtoEncoder().encode(copy)
+        XCTAssertEqual(try ProtoDecoder().decode(StorageNode.self, from: binary), copy)
+        let jsonEncoder = JSONEncoder()
+        jsonEncoder.protoDefaultValuesEncodingStrategy = .include
+        let json = try jsonEncoder.encode(copy)
+        XCTAssertEqual(try JSONDecoder().decode(StorageNode.self, from: json), copy)
+    }
+
     func testPersonEncodeDecode() throws {
         let personData = Data(json_data: "")
         let person = Person(name: "Luke Skywalker", id: 42, data: personData) {

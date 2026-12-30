@@ -305,15 +305,58 @@ class SwiftGenerator private constructor(
     .replace("\\*/".toRegex(), "&#42;/")
     .replace("/\\*".toRegex(), "/&#42;")
 
-  /**
-   * Returns true if [field] inside [type] forms a cycle and needs an indirection to allow it
-   * to compile.
-   */
+  private fun breaksCycle(type: MessageType, field: Field): Boolean = !field.isRepeated && field.type in referenceCycleIndirections[type.type].orEmpty()
+
   private fun isIndirect(type: MessageType, field: Field): Boolean {
-    if (field.isRepeated) {
-      return false // Arrays are heap-allocated.
+    if (breaksCycle(type, field)) return true
+    return field.canBox && inlineSize(field.type!!) >= INDIRECT_THRESHOLD
+  }
+
+  // Replacing @ProtoDefaulted would remove the public $field accessor.
+  private val Field.canBox: Boolean
+    get() = !isRepeated && !isMap && !isOneOf && isMessage && isOptional && !isProtoDefaulted
+
+  private val inlineSizes = mutableMapOf<ProtoType, Int>()
+
+  /**
+   * Estimate inline bytes on 64-bit Swift, ignoring padding and spare bits used for optional tags.
+   * Stop at boxes, including the edges that break reference cycles. Cache shared subgraphs and
+   * use the heap for the traversal so deep schemas don't exhaust the generator's stack.
+   */
+  private val inlineSize = DeepRecursiveFunction<ProtoType, Int> { type ->
+    inlineSizes.getOrPut(type) {
+      val message = schema.getType(type) as? MessageType ?: return@getOrPut scalarSize(type)
+
+      // The layout of hand-written and upstream types isn't known to this generator.
+      if (message.typeName.moduleName.isNotEmpty() || message.isHeapAllocated) return@getOrPut 8
+
+      var size = if (message.isExtensible) 16 else 8 // Unknown fields.
+      for (field in message.declaredFields) {
+        if (field.isRepeated || field.isMap || breaksCycle(message, field)) {
+          size += 8
+        } else {
+          val bytes = callRecursive(field.type!!)
+          size += if (bytes >= INDIRECT_THRESHOLD && field.canBox) 8 else bytes
+        }
+      }
+      for (oneOf in message.oneOfs) {
+        size += if (oneOf.fields.any { breaksCycle(message, it) }) {
+          8
+        } else {
+          oneOf.fields.maxOfOrNull { callRecursive(it.type!!) } ?: 0
+        }
+      }
+      size.coerceAtMost(INDIRECT_THRESHOLD)
     }
-    return field.type in referenceCycleIndirections.getOrDefault(type.type, emptySet())
+  }
+
+  private fun scalarSize(type: ProtoType): Int = when (type) {
+    ProtoType.BOOL -> 1
+    ProtoType.FLOAT, ProtoType.INT32, ProtoType.UINT32, ProtoType.SINT32,
+    ProtoType.FIXED32, ProtoType.SFIXED32,
+    -> 4
+    ProtoType.STRING, ProtoType.BYTES -> 16
+    else -> if (type.isScalar) 8 else 1 // Small Swift enums use a byte.
   }
 
   @OptIn(ExperimentalStdlibApi::class) // TODO move to build flag
@@ -1964,6 +2007,9 @@ class SwiftGenerator private constructor(
     .build()
 
   companion object {
+    // A heuristic for 64-bit Swift. Eight strings alone use this many bytes inline.
+    private const val INDIRECT_THRESHOLD = 128
+
     // Always fully-qualified in case a message type is named `Data`.
     private val FOUNDATION_DATA = DeclaredTypeName.typeName("Foundation.Data", true)
 
