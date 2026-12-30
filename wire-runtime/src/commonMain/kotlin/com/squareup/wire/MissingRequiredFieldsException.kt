@@ -16,9 +16,8 @@
 package com.squareup.wire
 
 /**
- * Generated code throws this when it builds or decodes a message that has no value for a proto2
- * `required` field. Kotlin code generated with `buildersOnly` throws a [NullPointerException]
- * instead.
+ * Thrown when a message is built or decoded without a value for a proto2 `required` field. Kotlin
+ * code generated with `buildersOnly` throws a [NullPointerException] instead.
  */
 class MissingRequiredFieldsException internal constructor(
   message: String,

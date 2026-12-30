@@ -15,8 +15,11 @@
  */
 package com.squareup.wire
 
+import assertk.assertFailure
 import assertk.assertThat
+import assertk.assertions.hasMessage
 import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
 import com.squareup.moshi.Moshi
 import com.squareup.wire.json.assertJsonEquals
 import com.squareup.wire.proto2.kotlin.Getters
@@ -86,6 +89,18 @@ class MoshiPersonTest {
           is_canadian = true,
         ),
       )
+  }
+
+  /** The constructor takes `id` as a primitive and `name` as an object. */
+  @Test
+  fun kotlinWithoutBuilderMissingRequiredFieldFromJson() {
+    val personAdapter = moshi.adapter(KotlinPerson::class.java)
+    assertFailure { personAdapter.fromJson("""{"name":"Jo"}""") }
+      .isInstanceOf<MissingRequiredFieldsException>()
+      .hasMessage("Required field not set:\n  id")
+    assertFailure { personAdapter.fromJson("""{"id":1}""") }
+      .isInstanceOf<MissingRequiredFieldsException>()
+      .hasMessage("Required field not set:\n  name")
   }
 
   @Test
