@@ -16,10 +16,13 @@
 package com.squareup.wire.internal
 
 import assertk.assertThat
+import assertk.assertions.hasMessage
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
+import com.squareup.wire.MissingRequiredFieldsException
 import com.squareup.wire.wireVersion
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 
 class InternalTest {
   @Test fun countNonNull() {
@@ -32,6 +35,18 @@ class InternalTest {
     assertThat(countNonNull("xx", "xx", "xx", "xx")).isEqualTo(4)
     assertThat(countNonNull("xx", "xx", "xx", "xx", null)).isEqualTo(4)
     assertThat(countNonNull("xx", "xx", "xx", "xx", "xx")).isEqualTo(5)
+  }
+
+  @Test fun missingRequiredFieldsNamesTheNullFields() {
+    assertThat(assertFailsWith<MissingRequiredFieldsException> { missingRequiredFields(null, "a", 1, "b") })
+      .hasMessage("Required field not set:\n  a")
+    assertThat(assertFailsWith<MissingRequiredFieldsException> { missingRequiredFields(null, "a", 1, "b", null, "c") })
+      .hasMessage("Required fields not set:\n  a\n  c")
+  }
+
+  /** Callers that catch [IllegalStateException] keep working. */
+  @Test fun missingRequiredFieldsThrowsAnIllegalStateException() {
+    assertFailsWith<IllegalStateException> { missingRequiredFields(null, "a") }
   }
 
   @Test fun sanitizeStrings() {

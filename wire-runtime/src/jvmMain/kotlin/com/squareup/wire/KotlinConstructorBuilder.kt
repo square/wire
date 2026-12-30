@@ -16,6 +16,8 @@
 package com.squareup.wire
 
 import com.squareup.wire.internal.listAsPrimitiveArray
+import com.squareup.wire.internal.missingRequiredFields
+import java.lang.reflect.Field
 import kotlin.collections.set
 import okio.ByteString
 
@@ -92,8 +94,7 @@ internal class KotlinConstructorBuilder<M : Message<M, B>, B : Message.Builder<M
     val params = messageType.declaredFields.mapNotNull { field ->
       val wireField = field.getAnnotation(WireField::class.java)
       if (wireField != null) {
-        // A field that uses a primitive array may hold the list that a JSON library read.
-        return@mapNotNull ConstructorParam(field.type, wireField.schemaIndex) { listAsPrimitiveArray(field.type, get(wireField)) }
+        return@mapNotNull ConstructorParam(field.type, wireField.schemaIndex) { constructorArgument(field, wireField) }
       }
       val sealedOneof = field.getAnnotation(WireSealedOneof::class.java)
       if (sealedOneof != null) {
@@ -115,6 +116,15 @@ internal class KotlinConstructorBuilder<M : Message<M, B>, B : Message.Builder<M
     )
     val args = (params.map { it.value() } + buildUnknownFields()).toTypedArray()
     return constructor.newInstance(*args) as M
+  }
+
+  private fun constructorArgument(field: Field, wireField: WireField): Any? {
+    val value = get(wireField)
+    if (value == null && wireField.label == WireField.Label.REQUIRED) {
+      throw missingRequiredFields(null, wireField.declaredName.ifEmpty { field.name })
+    }
+    // A field that uses a primitive array may hold the list that a JSON library read.
+    return listAsPrimitiveArray(field.type, value)
   }
 }
 
