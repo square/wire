@@ -112,8 +112,9 @@ internal object GsonJsonIntegration : JsonIntegration<Gson, TypeAdapter<Any?>>()
       val result = mutableListOf<T?>()
       reader.beginArray()
       while (reader.hasNext()) {
+        val isJsonNull = reader.peek() == JsonToken.NULL
         val fromJson = single.read(reader)
-        if (fromJson == null && skipNull) continue
+        if (fromJson == null && skipNull && !isJsonNull) continue
         result.add(fromJson)
       }
       reader.endArray()
